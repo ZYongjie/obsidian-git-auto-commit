@@ -34,7 +34,7 @@ export function executeGitCommands(gitCommands: string, vaultPath: string): Prom
 					}
 					return;
 				}
-				resolve('Git 自动提交完成');
+				resolve('Git 执行成功:\n' + gitCommands);
 			}
 		);
 	});

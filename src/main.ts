@@ -30,6 +30,11 @@ export default class GitAutoPlugin extends Plugin {
 		this.addSettingTab(new GitAutoSettingTab(this));
 
 		this.startSchedulers();
+
+		// 启动时执行 Git 命令
+		if (this.settings.enableStartupGit && this.settings.startupGitCommands.trim()) {
+			void this.executeStartupGit();
+		}
 	}
 
 	async loadSettings(): Promise<void> {
@@ -50,6 +55,18 @@ export default class GitAutoPlugin extends Plugin {
 	}
 
 	async executeGit(): Promise<void> {
+		await this.executeGitWithCommands(this.settings.gitCommands);
+	}
+
+	async executeStartupGit(): Promise<void> {
+		await this.executeGitWithCommands(this.settings.startupGitCommands);
+	}
+
+	async executeGitWithCommands(commands: string): Promise<void> {
+		if (!commands.trim()) {
+			return;
+		}
+
 		if (this._isExecuting) {
 			new Notice('上次命令正在执行中，请稍后再试');
 			return;
@@ -64,10 +81,7 @@ export default class GitAutoPlugin extends Plugin {
 		this._isExecuting = true;
 
 		try {
-			const result = await executeGitCommands(
-				this.settings.gitCommands,
-				vaultPath
-			);
+			const result = await executeGitCommands(commands, vaultPath);
 			new Notice(result);
 		} catch (error) {
 			const message =

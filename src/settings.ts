@@ -5,6 +5,8 @@ export interface GitAutoSettings {
 	gitCommands: string;
 	autoCommitInterval: number;
 	dailyCommitTime: string;
+	enableStartupGit: boolean;
+	startupGitCommands: string;
 }
 
 export const DEFAULT_SETTINGS: GitAutoSettings = {
@@ -15,6 +17,8 @@ export const DEFAULT_SETTINGS: GitAutoSettings = {
 	].join('\n'),
 	autoCommitInterval: 0,
 	dailyCommitTime: '',
+	enableStartupGit: false,
+	startupGitCommands: 'git pull',
 };
 
 export class GitAutoSettingTab extends PluginSettingTab {
@@ -81,6 +85,44 @@ export class GitAutoSettingTab extends PluginSettingTab {
 					});
 				text.inputEl.style.width = '80px';
 			});
+
+		containerEl.createEl('h3', { text: '启动时执行' });
+
+		new Setting(containerEl)
+			.setName('启用启动时执行')
+			.setDesc('开启后，Obsidian 启动时自动执行下方配置的 Git 命令')
+			.addToggle((toggle) => {
+				toggle
+					.setValue(this.plugin.settings.enableStartupGit)
+					.onChange(async (value) => {
+						this.plugin.settings.enableStartupGit = value;
+						await this.plugin.saveSettings();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName('启动时执行的 Git 命令')
+			.setDesc('每行一条命令，将按顺序依次执行。支持占位符 {提交日期}，执行时替换为当前日期（YYYY-MM-DD）')
+			.addTextArea((text) => {
+				text
+					.setPlaceholder('git pull')
+					.setValue(this.plugin.settings.startupGitCommands)
+					.onChange(async (value) => {
+						this.plugin.settings.startupGitCommands = value;
+						await this.plugin.saveSettings();
+					});
+				text.inputEl.rows = 3;
+				text.inputEl.style.width = '100%';
+			});
+
+		new Setting(containerEl).addButton((button) => {
+			button
+				.setButtonText('测试执行启动命令')
+				.setCta()
+				.onClick(() => {
+					this.plugin.executeStartupGit();
+				});
+		});
 
 		containerEl.createEl('h3', { text: '测试' });
 		containerEl.createEl('p', {
